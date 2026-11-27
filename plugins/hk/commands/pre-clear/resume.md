@@ -4,115 +4,39 @@ description: 새 세션 시작 시 .hk/pre-clear/handoff.md 읽고 이전 진행
 
 # /hk:pre-clear:resume
 
-이전 세션이 `/hk:pre-clear:save`로 남긴 핸드오프 파일을 읽어 컨텍스트를 복원한다. 복원이 끝나면 핸드오프 파일을 **소비 처리**한다 — 삭제하고, gittracked면 그 삭제를 커밋해 다른 PC의 재사용(stale resume)을 막는다 (1회성 정책).
+`/hk:pre-clear:save`가 남긴 `.hk/pre-clear/handoff.md`를 읽어 이어받고, 다 읽으면 파일을 소비한다(삭제, git 추적 중이면 삭제 커밋). 다른 PC가 같은 핸드오프를 또 이어받는 일을 막기 위해서다.
 
-- 읽기 대상: `.hk/pre-clear/handoff.md`
-- 소비 시점: 사용자에게 복원 보고가 끝난 직후 (삭제 + gittracked면 커밋)
-- 짝 명령: `/hk:pre-clear:save`
+## 절차
 
-## 실행 절차
+1. **확인**
+   ```bash
+   F=.hk/pre-clear/handoff.md; test -s $F && grep -q '^# Session Handoff' $F && echo OK || echo MISSING_OR_CORRUPT
+   ```
+   `MISSING_OR_CORRUPT`면 "핸드오프가 없거나 손상됐다"고 알리고 끝낸다. 남은 파일은 단서일 수 있으니 지우지 않는다.
 
-### 1) 핸드오프 파일 존재·유효성 확인
+2. **읽고 오래됐는지 대조** — 파일 전체를 읽는다. 메타에 HEAD가 있으면:
+   ```bash
+   git log <handoff-sha>..HEAD --oneline
+   ```
+   그 사이 커밋이 쌓였으면 "오래된 핸드오프(이후 N개 커밋)"라고 표시하고, 이미 처리된 할 일은 ✅와 근거 커밋을 붙인다.
 
-```bash
-test -s .hk/pre-clear/handoff.md \
-  && grep -q '^# Session Handoff' .hk/pre-clear/handoff.md \
-  && echo OK || echo MISSING_OR_CORRUPT
-```
+3. **보고** — save의 섹션 순서대로 요약한다(Suggested Skills / Commands 포함). **결정·미해결 질문·주의 사항은 하나도 빼지 않는다**(잃으면 가장 비싸다). 파일 전체를 그대로 붙여넣지 않는다. 민감정보가 적혀 있으면 가리고 정리를 권한다.
 
-- **`MISSING_OR_CORRUPT`** (없음 / 빈 파일 / `# Session Handoff` 헤더 없음 = 손상·부분 기록) → 다음 메시지 출력 후 종료. 파일이 남아 있어도 **삭제하지 않는다**(부분 단서 보존):
-  > 핸드오프 파일이 없거나 손상되었습니다 (`.hk/pre-clear/handoff.md`). 이전 세션에서 `/hk:pre-clear:save`를 호출하지 않았거나, 저장이 중단돼 빈/부분 파일이 남았을 수 있습니다. 사용자 메시지로 작업을 시작해주세요.
-- **`OK`** → 다음 단계.
+4. **작업 메모리 적용** — 역할·도구 분담 같은 운영 방식은 보고에 그치지 말고 이어서 따른다. 단 지금 세션과 모순되면(예: 핸드오프는 "코드=Codex"인데 지금은 Claude 단독) 그대로 따르지 말고 사용자에게 확인한다.
 
-### 2) 핸드오프 파일 읽기 + stale 대조
+5. **소비** — 보고 직후, 묻지 않고 처리한다(사용자 합의 정책).
+   ```bash
+   F=.hk/pre-clear/handoff.md
+   if git ls-files --error-unmatch "$F" >/dev/null 2>&1; then
+     git rm -f --quiet "$F" && git commit --quiet -m "chore: consume pre-clear handoff" -- "$F" && echo COMMITTED || echo COMMIT_FAILED
+   else
+     rm -f "$F"; test ! -f "$F" && echo DELETED || echo FAIL_STILL_EXISTS
+   fi
+   ```
+   - 이 파일만 콕 집어 커밋한다. 다른 변경은 건드리지 않는다.
+   - **push는 하지 않는다.** 다른 작업 커밋까지 밀려가기 때문이다. 다른 PC로 곧 넘어갈 예정이면 "지금 push하면 그 PC가 옛 핸드오프를 피한다"고만 안내한다.
+   - `COMMIT_FAILED`·`FAIL_STILL_EXISTS`면 수동 처리를 안내하고 작업은 계속한다.
 
-`.hk/pre-clear/handoff.md` 전체를 Read. 메타 라인에 HEAD SHA가 있고 git 프로젝트면, 그 사이 랜딩된 커밋을 확인해 stale 여부와 ✅ 근거를 잡는다:
+6. **다음 안내** — "우선순위대로 진행할까요, 다른 작업으로 시작할까요?"
 
-```bash
-git log <handoff-HEAD-sha>..HEAD --oneline 2>/dev/null
-```
-
-- 그 사이 커밋이 여럿 쌓였으면 "이 핸드오프는 오래됨(이후 N개 커밋 랜딩) — 재확인 필요"를 보고에 표시.
-- '다음에 할 일' 항목이 그 커밋들로 이미 처리됐으면 보고에서 ✅ 표시(근거: 랜딩된 커밋).
-
-### 3) 컨텍스트 흡수 + 사용자 보고
-
-다음 형식으로 사용자에게 한 번에 보고:
-
-```markdown
-## 이전 세션 컨텍스트 복원 ✅
-
-**세션 목표:** <한 줄>
-
-**완료한 작업:**
-
-- <항목 요약> (N개)
-
-**진행 중이었던 작업:**
-<핵심 1~2 문장>
-
-**다음에 할 일 (우선순위):** (resume 시점에 이미 완료된 항목은 ✅ 표시)
-
-1. <항목>
-2. ...
-
-**결정된 사항:** 핸드오프의 모든 결정 (누락 금지 — 재논의 방지)
-
-**작업 메모리 (이어서 적용):** <워크플로우·역할 분담·도구/모델 — 예: 코드 = Codex, 플래닝·리뷰·검증 = Claude>
-
-**미해결 질문:** <있으면 — 사용자 결재 필요한 것>
-
-**참조 파일:** <path 나열>
-
-**Suggested Skills / Commands:** <있으면 — 1~3개>
-
-**주의 사항:** <있으면 — 함정·전제·환경 의존성>
-```
-
-### 4) 핸드오프 파일 소비 (삭제 + gittracked면 커밋)
-
-복원 보고가 끝난 직후 (사용자 응답 기다리지 않고) 핸드오프를 소비 처리한다. **gittracked면 그 삭제를 이 파일만 콕 집어 커밋**해야 다른 PC가 원격에 남은 핸드오프를 stale resume하지 않는다:
-
-```bash
-F=.hk/pre-clear/handoff.md
-if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git ls-files --error-unmatch "$F" >/dev/null 2>&1; then
-  # tracked → 이 파일만 콕 집어 삭제 커밋 (다른 스테이징/작업 변경은 안 건드림)
-  git rm -f --quiet "$F"
-  git commit --quiet -m "chore: consume pre-clear handoff" -- "$F" && echo COMMITTED || echo COMMIT_FAILED
-else
-  # untracked / gitignore → 단순 삭제 + 검증
-  rm -f "$F"
-  test ! -f "$F" && echo DELETED || echo FAIL_STILL_EXISTS
-fi
-```
-
-- **`COMMITTED`** → 소비 완료. **push는 자동으로 하지 않는다**(브랜치의 다른 작업 커밋까지 밀려나므로) — 이 삭제는 사용자의 평소 push 때 다른 PC로 전파된다. 다른 PC 인계가 임박했으면 "지금 push하면 그 PC가 stale resume을 피한다"고 안내.
-- **`DELETED`** → untracked였고 단순 삭제 완료.
-- **`COMMIT_FAILED`** → 사용자에게 보고(수동 처리). 작업은 계속 가능.
-- **`FAIL_STILL_EXISTS`** (untracked인데 권한·read-only FS) → stale 파일이 다음 resume을 오염시키므로 수동 제거 안내.
-
-### 5) 다음 액션 안내
-
-```
-핸드오프는 소비 처리되었습니다 (삭제 / gittracked면 커밋까지). 위 우선순위대로 진행할까요? 아니면 다른 작업으로 시작하시겠습니까?
-```
-
-## 복원 원칙
-
-- **요약하되 누락 금지** — 핸드오프의 모든 결정·미해결 질문·주의 사항은 보고에 포함. 함정·전제는 잃으면 손실이 가장 크다 (결정 개수 상한 두지 말 것).
-- **작업 메모리는 적용까지 — 단 현재 세션과 대조** — 역할 분담·워크플로우 규칙은 보고만 하지 말고 이어 적용한다. 하지만 적용 전 현재 세션 환경과 대조한다: 저장된 역할/모델/워크트리가 지금과 모순되면(예: handoff는 코드=Codex 전제인데 지금은 Claude 단독 세션) 그대로 적용하지 말고 표면화해 사용자에게 확인·재조정한다. 모순 없으면 이어 적용 — 단순 재출력이 아니라 연속성의 핵심 장치.
-- **민감정보 보호** — handoff에 민감정보가 직접 적혀 있으면 그대로 재출력하지 말고
-  redacted 처리 후 사용자에게 파일 정리를 권고한다.
-- **참조 파일은 미리 열지 않음** — 사용자가 다음 작업을 지시하면 그때 읽음 (불필요 토큰 소비 방지).
-- **삭제·커밋은 자동·무확인** — 사용자가 명시적으로 동의한 정책. "삭제할까요?"·"커밋할까요?" 확인 질문 금지. 단 **push는 자동으로 하지 않는다**(브랜치의 다른 작업 커밋까지 밀려나므로) — 사용자의 평소 push에 맡긴다.
-- **읽기 실패 시** — 파일 손상·권한 등으로 읽기 실패하면 사용자에게 보고하고 삭제하지 않음. 사용자가 직접 처리.
-
-## 안티패턴
-
-| ❌                          | 이유                                        |
-| --------------------------- | ------------------------------------------- |
-| "삭제할까요?" 확인          | 사용자가 자동 삭제 정책 명시. 확인은 노이즈 |
-| 핸드오프 전체를 그대로 출력 | 요약 가공이 보고의 핵심. 파일 덤프는 무의미 |
-| 참조 파일 자동 Read         | 다음 작업 지시 후에만 열기 — 불필요 토큰    |
-| 파일 없음에도 작업 시작     | 사용자에게 상태 알리고 지시 대기            |
-| 복원 후 memory에 옮기기     | 진행 중 작업은 memory 정책상 저장 금지      |
+참조 파일은 미리 열지 않는다. 사용자가 작업을 지시하면 그때 읽는다.

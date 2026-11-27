@@ -23,12 +23,15 @@ Browser/client UI
   -> Browser/client UI
 ```
 
-The same flow applies to every app in the repo — public client, internal admin/CMS, etc. Only the permission strictness differs (a public client is read-mostly and unauthenticated; an admin surface gates on role/scope).
+The same flow applies to every app that touches the data — a public client or an internal admin. Only the permission strictness differs (a public client is read-mostly; an admin surface gates on role/scope).
+
+Server Actions are public HTTP endpoints too: authenticate and validate input inside every action, exactly like an API route.
 
 ## Do not
 
 - Do not put service role / secret keys in browser code.
-- Do not expose secrets through `NEXT_PUBLIC_` (or any client-inlined env). Client-side env vars ship to the browser in the bundle.
+- Do not expose secrets through `NEXT_PUBLIC_` or the `env` key in `next.config`. Both are inlined into the JS bundle at build time and can reach the browser. Server code reads runtime `process.env` directly.
+- Mark server-only modules (DB client, secret readers) with `import 'server-only'` so a client import fails the build instead of leaking.
 - Do not shape UI around raw DB rows — map to a DTO first.
 - Do not call the DB / storage directly from a public client, unless a specific public-read use case is explicitly approved and scoped.
 

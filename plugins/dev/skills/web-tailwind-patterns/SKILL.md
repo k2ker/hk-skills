@@ -1,177 +1,64 @@
 ---
 name: web-tailwind-patterns
-description: Tailwind CSS 팀 컨벤션. cn() 유틸리티, 조건부 클래스. v3/v4 버전별 패턴은 references 참조.
-metadata:
-  author: klleon
+description: Tailwind CSS v4 팀 컨벤션. cn()(clsx + tailwind-merge), 조건부 클래스, cva/tv variants, @theme 토큰, v4 문법(bg-linear-*, outline-hidden, @utility, @custom-variant dark). Tailwind 클래스를 쓰거나 고칠 때, 스타일 리뷰·v3→v4 문법 정리 시 반드시 참조.
 ---
 
-# Tailwind CSS 팀 컨벤션
+# Tailwind CSS v4 팀 컨벤션
 
-## 버전별 패턴
+Tailwind **v4 전용**이다. v3 문법(tailwind.config.js, purge/JIT 설정, `bg-gradient-*`)을 새로 쓰지 마라. v4 설정·토큰 상세는 [references/v4.md](references/v4.md). 확실하지 않은 유틸리티는 context7 MCP가 있으면 조회, 없으면 공식 문서(tailwindcss.com)로 확인해라.
 
-| 문서                                 | 용도                 |
-| ------------------------------------ | -------------------- |
-| [references/v4.md](references/v4.md) | Tailwind CSS v4 패턴 |
+디자인 시스템 전반(토큰 체계, 테마 설계)은 vendor 스킬 `tailwind-design-system`을 본다.
 
-### 버전 확인
+## cn() 유틸리티
 
-```bash
-# package.json에서 tailwindcss 버전 확인
-npm list tailwindcss
-```
+클래스 병합은 항상 `cn()`으로 한다. tailwind-merge가 충돌 클래스(`px-2` vs `px-4`)를 뒤쪽 우선으로 정리해 준다.
 
-### Context7 문서 조회
+```ts
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
-```
-mcp__plugin_hk_context7__query-docs(libraryId="/tailwindlabs/tailwindcss", query="v4 theme")
-mcp__plugin_hk_context7__query-docs(libraryId="/tailwindlabs/tailwindcss", query="gradient")
-```
-
----
-
-## 금지 패턴 (DO/DON'T)
-
-| ❌ 금지                  | ✅ 권장                      | 이유                              |
-| ------------------------ | ---------------------------- | --------------------------------- |
-| `@apply` 남용 (컴포넌트) | 컴포넌트로 추상화            | React 등에서는 컴포넌트가 더 적합 |
-| `@apply` 큰 패턴         | `@apply` 작은 것만 (버튼/폼) | 유지보수성                        |
-| arbitrary values 과용    | theme에 추가                 | 일관성 유지                       |
-| `!important` 남용        | specificity 조정             | 우선순위 문제                     |
-| 인라인 스타일 혼용       | Tailwind 클래스만            | 일관성                            |
-
-**상세:** [references/common-mistakes.md](references/common-mistakes.md)
-
----
-
-## cn() 유틸리티 (공통)
-
-### 설치
-
-```bash
-npm install clsx tailwind-merge
-```
-
-### 구현
-
-```tsx
-// utils/cn.ts
-import { ClassValue, clsx } from 'clsx'
-import { twMerge } from 'tailwind-merge'
-
-export const cn = (...inputs: ClassValue[]) => {
-  return twMerge(clsx(inputs))
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
 }
 ```
 
-### 사용 예시
+```tsx
+<button className={cn("rounded-md px-4 py-2", isActive && "bg-primary text-white", disabled && "opacity-50", className)} />
+```
+
+- 외부 `className`은 맨 뒤에 둔다. 호출 측이 덮어쓸 수 있어야 한다.
+- 템플릿 문자열로 클래스를 이어 붙이지 마라. 충돌이 정리되지 않는다.
+
+## 스타일 재사용 우선순위
+
+1. **기존 컴포넌트** 재사용 — 같은 모양이 이미 있으면 그걸 쓴다.
+2. **cva / tv variants** — 상태·크기 분기가 있으면 variants로 선언한다.
+3. **`@apply`** — 피한다. 클래스 추적이 어려워지고 variants와 겹친다.
+
+## 동적 클래스명 금지
+
+Tailwind는 소스의 완전한 문자열만 감지한다. 조합된 클래스는 생성되지 않는다.
 
 ```tsx
-import { cn } from '@/utils/cn' // 프로젝트 경로에 맞게 수정
-
-;<div
-  className={cn(
-    'base-class px-4 py-2',
-    isActive && 'bg-primary text-white',
-    variant === 'outline' && 'border border-gray-300',
-    disabled && 'opacity-50 cursor-not-allowed',
-  )}
-/>
+// ❌ 생성 안 됨
+<div className={`text-${color}-500`} />
+// ✅ 완전한 문자열 매핑
+const colorClass = { red: "text-red-500", blue: "text-blue-500" } as const;
+<div className={colorClass[color]} />
 ```
 
----
+꼭 런타임 문자열이 필요하면 CSS에 `@source inline("text-red-500")`로 safelist한다.
 
-## 조건부 클래스 패턴 (공통)
+## v4 체크리스트
 
-```tsx
-// 불리언 조건
-cn('base', condition && 'conditional-class')
-
-// 삼항 연산자
-cn('base', isActive ? 'active-class' : 'inactive-class')
-
-// 객체 문법 (clsx)
-cn('base', {
-  'class-a': conditionA,
-  'class-b': conditionB,
-})
-
-// 복합 조건
-cn(
-  'base-styles',
-  variant === 'primary' && 'bg-blue-500',
-  variant === 'secondary' && 'bg-gray-500',
-  size === 'sm' && 'text-sm px-2',
-  size === 'lg' && 'text-lg px-4',
-)
-```
-
----
-
-## @layer utilities (공통)
-
-```css
-@layer utilities {
-  .hide-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-  }
-  .hide-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-}
-```
-
----
-
-## 반응형 패턴 (공통)
-
-```tsx
-// Mobile First
-<div className="w-full md:w-1/2 lg:w-1/3" />
-
-// 반응형 숨김/표시
-<div className="hidden md:block" />  // 모바일 숨김
-<div className="block md:hidden" />  // 데스크탑 숨김
-
-// 반응형 flex/grid
-<div className="flex flex-col md:flex-row gap-4" />
-<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" />
-```
-
----
-
-## 다크모드 패턴 (공통)
-
-```tsx
-// class 기반 다크모드
-<div className="bg-white dark:bg-gray-900 text-black dark:text-white" />
-
-// 호버 + 다크모드 조합
-<button className="bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700" />
-```
-
----
-
-## 자주 쓰는 유틸리티 조합 (공통)
-
-```tsx
-// Flex Center
-<div className="flex items-center justify-center" />
-
-// Absolute Center
-<div className="absolute inset-0 flex items-center justify-center" />
-
-// Text Ellipsis
-<p className="truncate" />
-<p className="line-clamp-2" />
-
-// Transition
-<div className="transition-all duration-200" />
-<div className="transition-colors duration-150" />
-
-// Focus Ring
-<button className="focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2" />
-
-// Disabled State
-<button className="disabled:opacity-50 disabled:cursor-not-allowed" />
-```
+| ❌ 쓰지 마라 | ✅ v4 |
+| --- | --- |
+| `bg-gradient-to-r` | `bg-linear-to-r` |
+| `focus:outline-none` (접근성 의도) | `focus:outline-hidden` — v4의 `outline-none`은 진짜 `outline-style: none`이라 강제 색상 모드에서 사라진다 |
+| `flex-shrink-0`, `flex-grow` | `shrink-0`, `grow` |
+| `bg-primary-40/90` 같은 임의 조합 | 토큰 + 투명도: `bg-primary/90` |
+| `perspective-500` | `perspective-normal`(500px) 또는 `perspective-[500px]` |
+| `@layer utilities { .x {} }` | `@utility x { }` |
+| `darkMode: "class"` (config) | `@custom-variant dark (&:where(.dark, .dark *));` |
+| tailwind.config.js `content`/`safelist` | 자동 소스 감지 + `@source`, `@source inline(...)` |
+| config `theme.extend` | CSS `@theme { }` |

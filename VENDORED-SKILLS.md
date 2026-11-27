@@ -3,22 +3,19 @@
 이 파일은 `vendor` 번들이 재배포 중인 **외부 스킬의 원본 출처**를 기록한다.
 `npx skills`로 받은 스킬은 `plugins/`로 옮기는 순간 `skills update`가 못 닿으므로, 되받을 좌표를 여기 남긴다.
 
-## 현재 배치 — vendor 번들 26개 (2026-08-18 기준)
+## 현재 배치 — vendor 번들 23개 (2026-11-27 기준)
 
 추가/갱신/삭제는 `/vendor:add|update|remove` (repo-local `.claude/commands/vendor/`).
 
 | skill | 원본 repo | 성격 |
 | --- | --- | --- |
 | deploy-to-vercel | `vercel-labs/agent-skills` | 공식 |
-| find-skills | `vercel-labs/skills` | 공식 |
 | framer-motion-animator | `patricio0312rev/skills` | ⚠️ 커뮤니티 |
-| frontend-design | `anthropics/skills` | 공식 |
 | playwright-best-practices | `currents-dev/playwright-best-practices-skill` | ⚠️ 커뮤니티 |
 | playwright-cli | `microsoft/playwright-cli` | 공식 |
 | prisma-cli | `prisma/skills` | 공식 |
 | prisma-client-api | `prisma/skills` | 공식 |
 | shadcn | `shadcn-ui/ui` | 공식 |
-| skill-creator | `anthropics/skills` | 공식 |
 | storybook | `DaleStudy/skills` | ⚠️ 커뮤니티 |
 | supabase | `supabase/agent-skills` | 공식 |
 | supabase-postgres-best-practices | `supabase/agent-skills` | 공식 |
@@ -142,7 +139,6 @@ node scripts/sync-marketplace.mjs --fix
 
 ```bash
 export DISABLE_TELEMETRY=1
-npx skills add anthropics/skills            --skill skill-creator,frontend-design --copy
 npx skills add wshobson/agents              --skill typescript-advanced-types,tailwind-design-system --copy
 npx skills add antfu/skills                 --skill vitest --copy
 npx skills add stablyai/orca                --skill computer-use,orca-cli,orchestration --copy
@@ -179,3 +175,11 @@ git checkout <이 커밋^> -- plugins/common
 
 향후 리워크 후보(진짜 재사용 가치 있던 것, 오염 제거 조건): `claude-tmux-worker`
 (워커 오케스트레이션 몸통), `repository-hygiene`, `node-quality-gates`.
+
+## 2026-11-27 제거
+
+`find-skills`·`frontend-design`·`skill-creator` — Claude Code 기본 스킬(anthropic-skills)과 중복. 이 repo 관리용 `find-skills`·`skill-creator`는 `.claude/skills/`에 그대로 있다.
+
+## 2026-11-27 재수확
+
+22개 재수확(`vercel-cli-with-tokens`는 업스트림 부재로 제외). **6개 변경**: deploy-to-vercel(로컬 잔재 `Archive.zip`·`resources/` 제거됨), playwright-best-practices ⚠️, playwright-cli, ui-ux-pro-max ⚠️(`scripts/preview.py` 등 추가 — 로컬 HTML 미리보기, 외부 호출은 Google Fonts 링크뿐), vercel-cli(references 재편), vitest. 커뮤니티 2개는 추가분에서 원격 실행·지시 무시·유출 패턴 grep 0건 확인. 주의: `npx skills add`는 `--skill a,b` 쉼표 묶음을 받지 않는다 — 스킬마다 따로 실행.
