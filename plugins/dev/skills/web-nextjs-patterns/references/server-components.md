@@ -252,15 +252,16 @@ import { UserProfile } from '@/features/users/UserProfile'
 import { notFound } from 'next/navigation'
 
 interface Props {
-  params: { id: string }
+  params: Promise<{ id: string }> // Next 15+: params는 Promise
 }
 
 export default async function UserDetailPage({ params }: Props) {
+  const { id } = await params
   const queryClient = getQueryClient()
 
   try {
     // 사용자 정보 페칭
-    await queryClient.fetchQuery(userQueryOptions.detail(params.id))
+    await queryClient.fetchQuery(userQueryOptions.detail(id))
   } catch (error) {
     // 404 처리
     if (error.response?.status === 404) {
@@ -271,7 +272,7 @@ export default async function UserDetailPage({ params }: Props) {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <UserProfile userId={params.id} />
+      <UserProfile userId={id} />
     </HydrationBoundary>
   )
 }
@@ -385,14 +386,19 @@ export default async function Page() {
 조건에 따라 페칭:
 
 ```tsx
-export default async function Page({ params }: Props) {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ includeDrafts?: string }>
+}) {
+  const { includeDrafts } = await searchParams
   const queryClient = getQueryClient()
 
   // 항상 페칭
   await queryClient.fetchQuery(userQueryOptions.me())
 
   // 조건부 페칭
-  if (params.includeDrafts === 'true') {
+  if (includeDrafts === 'true') {
     await queryClient.fetchQuery(draftsQueryOptions.list())
   }
 

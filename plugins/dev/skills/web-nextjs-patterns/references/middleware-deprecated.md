@@ -384,4 +384,4 @@ export function proxy(request: NextRequest) {
 - 커스텀 로직 추가 가능
 - 명확한 네이밍 + 확장성
 
-**마이그레이션 필수!** Next.js 16 사용 시 middleware.ts는 작동하지 않습니다.
+**마이그레이션 권장.** Next.js 16에서 `middleware.ts`는 deprecated(기능은 그대로 동작)다. `npx @next/codemod@canary middleware-to-proxy .`로 `proxy.ts`로 옮긴다. 단 `proxy`는 nodejs 런타임 고정이라 **edge 런타임이 필요하면 `middleware`를 유지**한다(공식 16 업그레이드 가이드).

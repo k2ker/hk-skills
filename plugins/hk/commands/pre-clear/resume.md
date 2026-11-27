@@ -78,7 +78,7 @@ F=.hk/pre-clear/handoff.md
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git ls-files --error-unmatch "$F" >/dev/null 2>&1; then
   # tracked → 이 파일만 콕 집어 삭제 커밋 (다른 스테이징/작업 변경은 안 건드림)
   git rm -f --quiet "$F"
-  git commit --quiet -m "chore(hk): consume pre-clear handoff" -- "$F" && echo COMMITTED || echo COMMIT_FAILED
+  git commit --quiet -m "chore: consume pre-clear handoff" -- "$F" && echo COMMITTED || echo COMMIT_FAILED
 else
   # untracked / gitignore → 단순 삭제 + 검증
   rm -f "$F"

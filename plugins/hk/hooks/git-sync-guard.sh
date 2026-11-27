@@ -23,7 +23,7 @@ except Exception:
 
 TAKES_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
 words = cmd.replace("&&", " ; ").replace("||", " ; ").replace("|", " ; ").split()
-mode, cdir = "", ""
+mode, cdir, ref = "", "", ""
 
 for i, word in enumerate(words):
     if word != "git" or (i > 0 and words[i - 1] != ";"):
@@ -39,17 +39,27 @@ for i, word in enumerate(words):
             j += 1
     sub = words[j] if j < len(words) else ""
     if sub == "push":
+        args = []
+        for w in words[j + 1:]:
+            if w == ";":
+                break
+            if not w.startswith("-"):
+                args.append(w)
+        # 목적지를 직접 쓴 push(git push origin other-branch)면 그 ref를 넘겨 셸에서 판단
         mode, cdir = "push", here
+        ref = args[-1] if len(args) >= 2 else ""
         break                                              # push 가 있으면 그게 우선
     if sub == "commit" and not mode:
         mode, cdir = "commit", here
 
 print(mode)
 print(cdir)
+print(ref)
 ' 2>/dev/null)
 
 MODE=$(printf '%s\n' "$PARSED" | sed -n 1p)
 CDIR=$(printf '%s\n' "$PARSED" | sed -n 2p)
+PREF=$(printf '%s\n' "$PARSED" | sed -n 3p)
 [ "$MODE" = push ] || [ "$MODE" = commit ] || exit 0
 
 # ── 2. 어느 저장소인지 확정 (못 찾으면 통과)
@@ -60,6 +70,13 @@ cd "$CWD" 2>/dev/null || exit 0
 GIT=(git)
 [ -n "$CDIR" ] && GIT=(git -C "$CDIR")
 "${GIT[@]}" rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+
+# ── 2b. 다른 브랜치를 직접 지정한 push(git push origin other)는 현재 브랜치와 무관 → 통과
+if [ -n "$PREF" ]; then
+  DEST=${PREF#+}; DEST=${DEST##*:}; DEST=${DEST#refs/heads/}
+  CUR=$("${GIT[@]}" symbolic-ref --short -q HEAD 2>/dev/null)
+  [ "$DEST" = HEAD ] || [ "$DEST" = "$CUR" ] || exit 0
+fi
 
 # ── 3. 비교 대상 = 실제 push 목적지(@{push}), 없으면 upstream. 둘 다 없으면 통과
 TARGET=$("${GIT[@]}" rev-parse --abbrev-ref --symbolic-full-name '@{push}' 2>/dev/null)

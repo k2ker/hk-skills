@@ -2,6 +2,7 @@
 # git-sync-guard.sh 회귀 테스트 — 로컬 bare 원격만 쓰므로 네트워크 불필요.
 # 사용: bash scripts/tests/git-sync-guard.test.sh  (repo 관리용 — 플러그인으로 배포되지 않는다)
 set -u
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 GATE="$(cd "$(dirname "$0")/../.." && pwd)/plugins/hk/hooks/git-sync-guard.sh"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -49,6 +50,7 @@ check "최신 commit 은 조용히"       SILENT "git commit -m x"              
 check "add && push 도 잡는다"       DENY   "git add -A && git push origin $BR" "$T/behind"
 
 echo "== 오해하지 않기 =="
+check "다른 브랜치 지정 push 는 통과" SILENT "git push origin other-branch" "$T/behind"
 check "git log --grep push"         SILENT "git log --grep push"               "$T/behind"
 check "커밋 메시지 속 push"         WARN   "git commit -m 'prepare push'"      "$T/behind"
 check "git 아닌 명령"               SILENT "ls -la"                            "$T/behind"

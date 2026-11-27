@@ -1,6 +1,6 @@
 ---
 name: api-only-boundary
-description: Use when adding client/server communication, API routes, server actions, or data fetching. Enforces that browser code never touches the DB directly and that secrets never reach the client. (web-ai-docent에서 일반화·이식; 특정 앱/패키지 경로 제거)
+description: Use when adding client/server communication, API routes, server actions, or data fetching. Enforces that browser code never touches the DB directly and that secrets never reach the client.
 ---
 
 # API-only Client/Server Boundary

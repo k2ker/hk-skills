@@ -12,8 +12,8 @@ metadata:
 코드 작성 전 Context7으로 최신 문서 확인:
 
 ```
-mcp__context7__query-docs(libraryId="/tanstack/query", query="useQuery options")
-mcp__context7__query-docs(libraryId="/tanstack/query", query="useMutation onSuccess")
+mcp__plugin_hk_context7__query-docs(libraryId="/tanstack/query", query="useQuery options")
+mcp__plugin_hk_context7__query-docs(libraryId="/tanstack/query", query="useMutation onSuccess")
 ```
 
 ---

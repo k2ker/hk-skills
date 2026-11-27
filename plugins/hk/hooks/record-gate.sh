@@ -80,7 +80,7 @@ case "${RECORD_GATE_JUDGE:-}" in
     VERDICT=$(printf '%s\n\n---\n%s' \
       "다음 '---' 아래는 코딩 에이전트 턴의 마지막 메시지다. 이 턴으로 실질 작업 단위(구현·수정·조사 결론·결정)가 '일단락'됐는데 기록이 없는 상태인지 판단하라. NO인 경우: 작업이 아직 진행 중(mid-work), 단순 대화·질문 답변·계획 논의, 또는 다른 에이전트/코디네이터에게 보고(worker_done·리뷰 결과 전달 등)하는 위임 워커의 마무리. 일단락+미기록이 확실할 때만 YES. 반드시 YES 또는 NO 한 단어만 출력하라." \
       "$LAST" \
-      | RECORD_GATE_INNER=1 claude -p --model claude-haiku-4-5-20251001 --max-turns 1 \
+      | RECORD_GATE_INNER=1 claude -p --model haiku --max-turns 1 \
         --strict-mcp-config --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch,Task,Agent" \
         2>/dev/null | tr -d '[:space:]' | head -c 3)
     ;;
@@ -90,7 +90,7 @@ if [ "$VERDICT" = "YES" ]; then
   if [ "$CONV" = "active" ]; then
     printf '%s' '{"decision":"block","reason":"[기록 게이트] 일단락된 작업이 미기록으로 보인다. docs/log/YYYY-MM-DD-주제.md 조각 1개를 작성하라(박제 — 번복이면 새 조각+refs). 미결이 바뀌었으면 MEMORY.md 갱신(항목 3줄 이내), 결정이 났으면 조각 type: decision(또는 그 프로젝트가 DECISIONS를 쓰면 거기). 아직 진행 중이었다면 그대로 계속하고 일단락 시점에 기록하라. 규칙 정본: record 스킬. 쓸 사실·결정·교훈이 없으면 그 사실만 한 줄로 밝히고 종료해도 된다."}'
   else
-    printf '%s' '{"decision":"block","reason":"[기록 게이트] 일단락된 작업이 미기록으로 보인다. 이 프로젝트의 기존 기록 방식대로 기록하라 — docs/tech-notes append + MEMORY.md 갱신(+ 새 결정이면 docs/DECISIONS.md). 새 구조를 임의로 만들지 마라(전환은 사용자가 /hk:record:setup으로 결정). 아직 진행 중이었다면 그대로 계속하라. 쓸 내용이 없으면 그 사실만 밝히고 종료해도 된다."}'
+    printf '%s' '{"decision":"block","reason":"[기록 게이트] 일단락된 작업이 미기록으로 보인다. 이 프로젝트의 기존 기록 방식대로 기록하라 — 이미 있는 기록 파일(예: docs/tech-notes, MEMORY.md, docs/DECISIONS.md 중 존재하는 것)에만 쓴다. 새 구조를 임의로 만들지 마라(전환은 사용자가 /hk:record:setup으로 결정). 아직 진행 중이었다면 그대로 계속하라. 쓸 내용이 없으면 그 사실만 밝히고 종료해도 된다."}'
   fi
 fi
 exit 0

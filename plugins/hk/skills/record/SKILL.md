@@ -1,7 +1,7 @@
 ---
 name: record
-description: "기록 컨벤션 정본 — 조각 로그(docs/log) + MEMORY.md 운영 규칙. Use when: 작업 일단락 기록, 조각 작성, MEMORY 갱신 판단, 번복·후속절 처리, 기록 컨벤션 질문, /hk:record:setup 실행. Triggers: 기록, 조각, 일단락, MEMORY, DECISIONS, docs/log, 기록 컨벤션, record convention."
-version: 2.0.0
+description: "기록 컨벤션 정본 — 조각 로그(docs/log) + MEMORY.md 운영 규칙. Use when: 작업 일단락 기록, 조각 작성, MEMORY 갱신 판단, 번복·후속절 처리, 기록 컨벤션 질문, /hk:record:setup 실행. Triggers: 기록, 조각, 일단락, MEMORY, DECISIONS, docs/log, vault 요약, 기록 컨벤션, record convention."
+version: 2.1.0
 author: hk
 license: MIT
 ---
@@ -48,6 +48,16 @@ license: MIT
 
 - **병렬 워커는 기록하지 않는다.** 보고(worker_done 등)로 리드에게 넘기고, **리드가 랜딩 때 1회** 기록한다. 워커 N명이 돌아도 기록 파일을 만지는 손은 하나 — 충돌이 구조적으로 없다.
 - **워커 마커**(오케스트레이터 중립 규약): 워커를 띄우는 주체가 `touch "$(git -C <워커경로> rev-parse --absolute-git-dir)/hk-worker"`. **반드시 `--absolute-git-dir`**(상대 경로는 실행 셸 cwd 기준으로 풀려 엉뚱한 repo를 오염시킨 실측 사고가 있다). git 메타데이터라 커밋에 섞일 수 없고 워크트리 제거와 함께 사라진다. 게이트가 1ms에 감지해 면제.
+
+## vault 요약 (선택)
+
+개인 지식 vault(Obsidian·Baalda 등)에 프로젝트 요약을 두는 사람만 쓰는 기능이다. **기본은 꺼져 있다.**
+
+- **켜는 법**: 그 프로젝트 `MEMORY.md`의 「참조」에 한 줄을 넣는다: `- vault 요약 → <요약 노트 절대경로>`
+- **일단락 때**: 조각을 쓴 뒤 그 노트에 **바뀐 상태와 결정 한 줄만** 반영한다. 상세는 조각에 있으므로 옮겨 적지 않는다.
+- **vault 규칙이 우선**: 쓰기 전에 vault의 `AGENTS.md`(또는 동등 규칙 파일)를 읽고 따른다. 예: 승격·이름 변경은 사람 몫, 필요한 부분만 고친다.
+- **없으면 건너뜀**: 줄이 없거나 이 PC에 그 파일이 없으면 하지 않는다. 경로가 없으면 한 줄로만 알린다.
+- 기록 게이트는 vault를 검사하지 않는다. 정본은 여전히 repo의 조각과 `MEMORY.md`다.
 
 ## 조회
 

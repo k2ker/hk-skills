@@ -1,6 +1,6 @@
 ---
 name: amplify-monitor
-description: "AWS Amplify 앱의 배포(빌드) 상태를 폴링해 완료까지 모니터링하고 결과를 요약 보고한다. /amplify-monitor 로 직접 실행하거나, 배포 파이프라인(GitHub Actions + Amplify auto-build) 검증의 Amplify 단계로 사용. 트리거: Amplify 배포 확인, 빌드 상태 체크, 배포 모니터링, amplify list-jobs, 프론트 배포가 끝났는지 확인."
+description: "AWS Amplify 앱의 배포(빌드) 상태를 폴링해 완료까지 모니터링하고 결과를 요약 보고한다. /hk:amplify-monitor 로 직접 실행하거나, 배포 파이프라인(GitHub Actions + Amplify auto-build) 검증의 Amplify 단계로 사용. 트리거: Amplify 배포 확인, 빌드 상태 체크, 배포 모니터링, amplify list-jobs, 프론트 배포가 끝났는지 확인."
 user-invocable: true
 version: 1.0.0
 author: hk
@@ -18,8 +18,8 @@ AWS Amplify 앱의 최신 빌드 상태를 폴링해 최종 상태(성공/실패
 ## 입력 (택 1)
 
 ```
-/amplify-monitor --app-id d1234abcde[,d5678fghij] --branch prod/myapp
-/amplify-monitor --env-prefix AMPLIFY_MYAPP --branch prod/myapp
+/hk:amplify-monitor --app-id d1234abcde[,d5678fghij] --branch prod/myapp
+/hk:amplify-monitor --env-prefix AMPLIFY_MYAPP --branch prod/myapp
 ```
 
 - `--app-id` — App ID 직접 지정(쉼표로 다수). 라벨은 `App 1`, `App 2`… 자동 부여.

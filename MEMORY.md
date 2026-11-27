@@ -13,6 +13,8 @@
 - **gamescom 파일럿 랜딩** — `~/orca/workspaces/web-ai-docent-gamescom/record-pilot`(미커밋 이관본) + `test-sandbox`(조각 375) 워크트리 보존 중. 행사 후 랜딩·정리 판단.
 - **세션 메모리(PC 종속) 폐기** — user·feedback 항목은 아래 「사용자·작업 방식」으로 옮겼다. `~/.claude/projects/.../memory/` 잔여 파일 삭제는 사용자 확인 후.
 
+- **스킬 전수검사 후속** — 2차 `pre-clear` save/resume 축소(160/118줄 → 60/50), 3차 dev 대형 reference 축소·web-almigo 잔재·middleware 3중 설명 통합. 1차 경위는 `2026-11-27-skills-audit-and-vault-summary` 조각.
+
 ## 사용자 · 작업 방식
 
 - **쉬운 일상 한국어로.** 과설계·용어 남발 금지. 표·비유를 선호하고 장황한 설명을 싫어한다. 사실은 확인 후 단정한다(추측을 단정처럼 말하지 않는다).
@@ -28,6 +30,7 @@
 ## 참조
 
 - 벤더 스킬 출처·대조 이력 → [`VENDORED-SKILLS.md`](VENDORED-SKILLS.md) (전용 장부 — 여기 중복 기록 금지)
+- vault 요약 → `~/Documents/Baalda Vaults/second-brain/Projects/hk-skills/hk-skills.md` (record 스킬 「vault 요약」)
 - 기록 컨벤션 규칙 정본 → hk 플러그인 `record` 스킬 (로컬 요약: [`docs/log/README.md`](docs/log/README.md))
 
 ## 인덱스

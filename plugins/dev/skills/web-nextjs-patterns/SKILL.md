@@ -1,6 +1,6 @@
 ---
 name: web-nextjs-patterns
-description: Next.js App Router 컨벤션. SSR/Hydration, Suspense 분리, Server Component, Client 컴포넌트, 환경변수 설정. Next.js 작업 시 참조. (web-almigo에서 이식, 프로젝트 특화 부분 제거됨)
+description: Next.js App Router 컨벤션. SSR/Hydration, Suspense 분리, Server Component, Client 컴포넌트, 환경변수 설정. Next.js 작업 시 참조.
 metadata:
   author: klleon
 ---
@@ -14,9 +14,9 @@ Next.js 16 + React 19 프로젝트의 필수 패턴 및 안티패턴.
 Next.js는 빠르게 진화하므로 작업 전 최신 문서를 확인하세요:
 
 ```
-mcp__plugin_context7_context7__query-docs(libraryId="/vercel/next.js", query="App Router routing")
-mcp__plugin_context7_context7__query-docs(libraryId="/vercel/next.js", query="Server Components data fetching")
-mcp__plugin_context7_context7__query-docs(libraryId="/vercel/next.js", query="middleware")
+mcp__plugin_hk_context7__query-docs(libraryId="/vercel/next.js", query="App Router routing")
+mcp__plugin_hk_context7__query-docs(libraryId="/vercel/next.js", query="Server Components data fetching")
+mcp__plugin_hk_context7__query-docs(libraryId="/vercel/next.js", query="middleware")
 ```
 
 ---

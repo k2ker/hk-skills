@@ -11,7 +11,6 @@ metadata:
 
 | 문서                                 | 용도                 |
 | ------------------------------------ | -------------------- |
-| [references/v3.md](references/v3.md) | Tailwind CSS v3 패턴 |
 | [references/v4.md](references/v4.md) | Tailwind CSS v4 패턴 |
 
 ### 버전 확인
@@ -24,8 +23,8 @@ npm list tailwindcss
 ### Context7 문서 조회
 
 ```
-mcp__context7__query-docs(libraryId="/tailwindlabs/tailwindcss", query="v4 theme")
-mcp__context7__query-docs(libraryId="/tailwindlabs/tailwindcss", query="gradient")
+mcp__plugin_hk_context7__query-docs(libraryId="/tailwindlabs/tailwindcss", query="v4 theme")
+mcp__plugin_hk_context7__query-docs(libraryId="/tailwindlabs/tailwindcss", query="gradient")
 ```
 
 ---
