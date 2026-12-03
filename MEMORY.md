@@ -14,7 +14,7 @@
 - **세션 메모리(PC 종속) 폐기** — user·feedback 항목은 아래 「사용자·작업 방식」으로 옮겼다. `~/.claude/projects/.../memory/` 잔여 파일 삭제는 사용자 확인 후.
 
 - **dev 스킬 실사용 검증 전** — 2026-11-27 재작성본(1,071줄)은 문서 대조만 했고 실제 프롬프트로 써 보지 않았다. 다음 웹 작업 때 체감 확인. 경위는 `2026-11-27-dev-rewrite-and-plugin-slimming` 조각.
-- **전역 설정에 폐기된 `orca@hk-skills`가 켜져 있음** — `~/.claude/settings.json` `enabledPlugins`. 사용자 승인 후 제거.
+- **rolefit-auto 후속** — 단독 번들 신설·공개용 일반화 완료(`2026-12-03-rolefit-auto-plugin` 조각). `fake-mic.js` 계측(v3)은 실세션 재검증 전. free-space에 `.claude/rolefit-notes.md` 넣기(초안은 작성 PC의 `.orca/drops/free-space/.claude/`) → 로드 확인 → 원본 삭제·포인터 교체는 사용자 지시 후.
 
 ## 사용자 · 작업 방식
 
