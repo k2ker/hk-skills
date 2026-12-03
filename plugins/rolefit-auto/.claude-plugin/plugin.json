@@ -1,7 +1,7 @@
 {
   "name": "rolefit-auto",
-  "description": "롤핏스튜디오 음성 대화 연습을 마이크 없이 Claude가 진행하는 단독 플러그인. 스킬 practice — macOS say TTS + Claude in Chrome 가상 마이크 주입으로 턴마다 대사 생성·전송, 채점 읽기, 턴 전환·끊김·대화 API 계측. macOS·Chrome 전용.",
-  "version": "0.1.0",
+  "description": "롤핏스튜디오 음성 대화 연습을 마이크 없이 Claude가 진행하는 단독 플러그인. 스킬 practice — macOS say TTS + Claude in Chrome 가상 마이크 주입으로 턴마다 대사 생성·전송, 채점 읽기, 턴 전환·끊김·live API 계측. macOS·Chrome 전용.",
+  "version": "0.1.1",
   "author": {
     "name": "hk"
   }

@@ -7,7 +7,7 @@
   const ctx = (old && old.ctx) || new AudioContext({ sampleRate: 48000 });
   const dest = (old && old.dest) || ctx.createMediaStreamDestination();
   const fm = (window.__fm = old || {});
-  Object.assign(fm, { v: 3, ctx, dest, buffers: fm.buffers || {}, calls: fm.calls || [] });
+  Object.assign(fm, { v: 2, ctx, dest, buffers: fm.buffers || {}, calls: fm.calls || [] });
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   fm.events = fm.events || [];
   fm.mark = (e) => { fm.events.push([Date.now(), e]); };
@@ -209,79 +209,46 @@
     return ev.map(([t, e]) => ((t - t0) / 1000).toFixed(1) + 's ' + e).join('\n');
   };
 
-  // 8) 네트워크 계측 — 페이지의 fetch 요청(기본: JSON 본문이 있는 GET 아닌 요청, 도메인 무관)의 상태·소요 시간과 본문의 숫자 값.
-  //    문자열은 길이만, 토큰·인증류 키는 남기지 않는다. 대화 요청이 안 잡히면 netOn('<경로 일부>')로 다시 켠다(필터만 바뀜).
-  const SECRET = /token|secret|auth|password|cookie|credential/i;
-  const digest = (body) => {
-    const out = {};
-    for (const [k, val] of Object.entries(body || {})) {
-      if (SECRET.test(k)) continue;
-      if (typeof val === 'string') out['len ' + k] = val.length;
-      else if (typeof val === 'number') out[k] = val;
-      else if (val && typeof val === 'object' && !Array.isArray(val))
-        for (const [k2, v2] of Object.entries(val)) if (typeof v2 === 'number' && !SECRET.test(k2)) out[k + '.' + k2] = v2;
-    }
-    return out;
-  };
-  fm.netOn = (pattern) => {
-    fm._netRe = pattern ? new RegExp(pattern) : null;
+  // 8) 네트워크 계측 — /api/public/live/*(opening·ready·turn·heartbeat·end)의 상태·소요 시간과
+  //    turn 요청에 실려 가는 클라이언트 계측값(timing·delivery). sessionToken·발화 원문은 저장하지 않는다.
+  fm.netOn = () => {
+    if (fm._netOn) return 'net already on';
     fm.net = fm.net || [];
-    if (!fm._netOn) {
-      const of = window.fetch.bind(window);
-      window.fetch = async (input, init) => {
-        const url = typeof input === 'string' ? input : (input && (input.url || input.href)) || '';
-        const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
-        let u; try { u = new URL(url, location.href); } catch (e) { return of(input, init); }
-        let body = null;
-        try { if (init && typeof init.body === 'string') body = JSON.parse(init.body); } catch (e) {}
-        const json = body !== null && typeof body === 'object';
-        const hit = fm._netRe ? fm._netRe.test(u.href) : method !== 'GET' && json;
-        if (!hit) return of(input, init);
-        const name = u.pathname.split('/').filter(Boolean).slice(-2).join('/') || '/', t0 = Date.now();
-        const detail = json ? digest(body) : null;
-        let r;
-        try { r = await of(input, init); } catch (e) {
-          fm.net.push({ t: t0, name, status: 0, ms: Date.now() - t0, detail }); fm.mark('net ' + name + ' error'); throw e;
-        }
-        fm.net.push({ t: t0, name, status: r.status, ms: Date.now() - t0, detail });
-        fm.mark('net ' + name + ' ' + r.status + ' ' + (Date.now() - t0) + 'ms');
-        return r;
-      };
-      fm._netOn = true;
-    }
-    return 'net on · filter ' + (fm._netRe ? String(fm._netRe) : 'JSON non-GET');
+    const of = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (!/\/api\/public\/live\//.test(url)) return of(input, init);
+      const name = url.split('/live/')[1].split('?')[0], t0 = Date.now();
+      let detail = null;
+      try { const j = JSON.parse(init.body); if (name === 'turn') detail = { textLen: (j.text || '').length, timing: j.timing, delivery: j.delivery }; } catch (e) {}
+      const r = await of(input, init);
+      fm.net.push({ t: t0, name, status: r.status, ms: Date.now() - t0, detail });
+      fm.mark('net ' + name + ' ' + r.status + ' ' + (Date.now() - t0) + 'ms');
+      return r;
+    };
+    fm._netOn = true;
+    return 'net on';
   };
-  const netBy = () => {
+  fm.netSummary = () => {
+    const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
     const by = {};
     for (const n of fm.net || []) (by[n.name] = by[n.name] || []).push(n);
-    return by;
-  };
-  // 이름을 안 주면 숫자 값이 가장 많이 실린 요청 종류(보통 내 발화마다 가는 요청)를 고른다
-  const netPick = (name) => {
-    if (name) return name;
-    let best = null, top = 0;
-    for (const [k, v] of Object.entries(netBy())) {
-      const avg = v.reduce((s, n) => s + (n.detail ? Object.keys(n.detail).length : 0), 0) / v.length;
-      if (avg > top) { best = k; top = avg; }
-    }
-    return best;
-  };
-  const failed = (n) => n.status === 0 || n.status >= 400;
-  fm.netSummary = (name) => {
-    const med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
-    const by = netBy();
     const head = Object.entries(by).map(([k, v]) => k + ' ×' + v.length + ' median ' + med(v.map((n) => n.ms)) + 'ms' +
-      (v.some(failed) ? ' FAIL ' + v.filter(failed).length : '')).join(' | ');
-    const pick = netPick(name);
-    if (!pick) return head || 'no requests yet';
-    const rows = (by[pick] || []).map((n, i) => '#' + (i + 1) + ' ' + n.ms + 'ms · ' +
-      Object.entries(n.detail || {}).map(([k, v]) => k + ' ' + v).join(' · '));
-    return head + '\n## ' + pick + '\n' + rows.join('\n');
+      (v.some((n) => n.status >= 400) ? ' FAIL ' + v.filter((n) => n.status >= 400).length : '')).join(' | ');
+    // 1턴 timing은 직전이 인사말이라 reply_ms·tts_start_ms 대신 greet_tts_start_ms 등이 온다
+    const v = (x) => (x === undefined || x === null ? '-' : x);
+    const turns = (by.turn || []).filter((n) => n.detail && n.detail.timing).map((n, i) => {
+      const t = n.detail.timing, d = n.detail.delivery || {};
+      return 'T' + (i + 1) + ' len ' + n.detail.textLen + ' reply ' + v(t.reply_ms) + ' sttLag ' + v(t.stt_lag_ms) +
+        ' endWait ' + v(t.end_wait_ms) + ' listenText ' + v(t.listen_text_ms) +
+        ' ttsStart ' + v(t.tts_start_ms !== undefined ? t.tts_start_ms : t.greet_tts_start_ms) +
+        ' net ' + v(t.net_ms) + ' gap ' + v(d.gap_ms) + ' speech ' + v(d.speech_ms);
+    });
+    return head + '\n' + turns.join('\n');
   };
-  fm.netRaw = (i = 0, name) => { // 요청 하나에 실린 숫자 값 원본(키 확인용)
-    const pick = netPick(name);
-    const n = (fm.net || []).filter((x) => x.name === pick)[i];
-    return n ? pick + ' #' + (i + 1) + ' ' + JSON.stringify(n.detail) : 'no request ' + i + (pick ? ' for ' + pick : '');
+  fm.netRaw = (i = 0) => { // i번째 turn 요청의 timing·delivery 원본(키 확인용)
+    const t = (fm.net || []).filter((n) => n.name === 'turn')[i];
+    return t ? JSON.stringify(t.detail) : 'no turn ' + i;
   };
 
   return 'fake mic ready · ctx ' + ctx.state + ' · clips ' + Object.keys(fm.buffers).length + ' · gUM calls ' + fm.calls.length;
